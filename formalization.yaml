@@ -1,0 +1,48 @@
+version: v0.4
+project:
+  name: Modular values, logarithms, and Bertrand's conjectures
+  description: >-
+    This Lean formalization derives joint algebraic independence of algebraic-nome
+    modular values and their first two Euler derivatives together with a rational
+    basis of logarithms of algebraic numbers. It computes the transcendence
+    degrees of the resulting fields and proves Bertrand's derivative and modular
+    value conjectures, conditional on the standard-representative, unit-precision
+    case of the lifting and submersion theorem of OpenAI.
+  authors:
+    - name: Quanyu Tang
+      github: QuanyuTang-alt
+    - Lei Wu
+    - Shenhao Xu
+  responsible_maintainers:
+    - name: Quanyu Tang
+      github: QuanyuTang-alt
+  license: Apache-2.0
+classification:
+  arxiv:
+    - math.NT
+  msc2020:
+    - 11J85
+    - 11J89
+    - 11F03
+sources:
+  - title: Modular values, logarithms, and Bertrand's conjectures
+    type: manuscript
+    authors:
+      - Quanyu Tang
+      - Lei Wu
+      - Shenhao Xu
+    relationship: formalizes
+    location: Main theorem and Bertrand corollary in the authors' revised manuscript
+  - title: Effective Zilber–Pink for mixed Shimura varieties
+    type: paper
+    authors:
+      - OpenAI
+    relationship: background
+    id: https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Effective-Zilber-Pink-for-mixed-Shimura-varieties-December-11-2026/paper.pdf
+    location: Theorem 7.6(ii)
+    note: The formalized lifting and submersion clauses are received as a theorem argument.
+automation:
+  methods:
+    - method: Codex assisted by Lean 4, building on a prior Doubao formalization
+review:
+  status: Author review pending

@@ -1,0 +1,22 @@
+name = "modular_polynomials"
+version = "0.1.0"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0-rc2"
+
+[leanOptions]
+autoImplicit = false
+maxHeartbeats = 4000000
+"synthInstance.maxHeartbeats" = 400000
+"backward.isDefEq.respectTransparency.types" = false
+
+[[lean_lib]]
+name = "P2M"
+
+[[lean_lib]]
+name = "Definitions"
+
+[[lean_lib]]
+name = "Theorems"

@@ -1,0 +1,26 @@
+name = "bertrand_3_25"
+version = "0.1.0"
+license = "Apache-2.0"
+defaultTargets = ["Bertrand325"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0-rc2"
+
+[[require]]
+name = "modular_polynomials"
+path = "vendor/modular-polynomials"
+
+[[require]]
+name = "openai_hodge"
+path = "vendor/openai-hodge"
+
+[[lean_lib]]
+name = "Bertrand325"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

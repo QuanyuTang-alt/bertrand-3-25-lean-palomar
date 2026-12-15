@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Bertrand325.bertrand_main",
+    "Bertrand325.bertrand_corollary"
+  ],
+  "definition_names": [
+    "Bertrand325.OpenAIComparison76iiGeometric",
+    "Bertrand325.cyclicModularPolynomial"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}

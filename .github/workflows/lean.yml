@@ -1,0 +1,53 @@
+name: Lean build and axiom audit
+
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865 # v1
+        with:
+          auto-config: "false"
+          build: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Reject compiler anomalies in the project build
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build Bertrand325 Challenge Solution 2>&1 | tee lean-build.txt
+          python3 - <<'PY'
+          import pathlib
+          text = pathlib.Path('lean-build.txt').read_text()
+          assert 'PANIC' not in text and 'error:' not in text, text
+          assert 'Build completed successfully' in text, text
+          PY
+      - name: Audit exported theorems
+        run: |
+          set -o pipefail
+          lake env lean AxiomAudit.lean | tee axiom-audit.txt
+          python3 - <<'PY'
+          import pathlib, re
+          exports = re.findall(r'^#print axioms ([^\s]+)\s*$', pathlib.Path('AxiomAudit.lean').read_text(), re.M)
+          text = pathlib.Path('axiom-audit.txt').read_text()
+          assert 'PANIC' not in text and 'error:' not in text, text
+          matches = re.findall(r"'([^']+)' (?:depends on axioms: \[(.*?)\]|does not depend on any axioms)", text, re.S)
+          assert len(exports) == len(set(exports)), 'Duplicate audit exports'
+          assert sorted(name for name, _ in matches) == sorted(exports), text
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in matches:
+              actual = {s.strip() for s in axioms.split(',') if s.strip()}
+              assert actual <= allowed, (name, actual - allowed)
+          PY
