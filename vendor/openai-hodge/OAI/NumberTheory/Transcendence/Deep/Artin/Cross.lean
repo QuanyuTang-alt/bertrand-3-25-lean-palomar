@@ -303,28 +303,29 @@ abbrev crossOfBETIso (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) :
 
 /-- Compatibility of the rational étale comparison with a Betti cross product. -/
 abbrev BETIsoCrossCompatible (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) : Prop :=
-  BETIsoOfCross s p h x y = crossOfBETIso s p h x y
+  (X ⊗ Y).BETIso s p k (crossB s ℚ_[p] h x y) =
+    crossET p h (X.BETIso s p i x) (Y.BETIso s p j y)
 
 private lemma BETIso_cross_add_left (h : i+j=k) (x z : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
     (hx : BETIsoCrossCompatible s p h x y) (hz : BETIsoCrossCompatible s p h z y) :
     BETIsoCrossCompatible s p h (x + z) y := by
-  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hx hz ⊢
+  unfold BETIsoCrossCompatible at hx hz ⊢
   rw [map_add, LinearMap.add_apply, map_add, hx, hz, map_add, map_add, LinearMap.add_apply]
 
 private lemma BETIso_cross_smul_left (h : i+j=k) (a : ℚ_[p]) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
     (hx : BETIsoCrossCompatible s p h x y) : BETIsoCrossCompatible s p h (a • x) y := by
-  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hx ⊢
+  unfold BETIsoCrossCompatible at hx ⊢
   rw [map_smul, LinearMap.smul_apply, map_smul, hx, map_smul, map_smul, LinearMap.smul_apply]
 
 private lemma BETIso_cross_add_right (h : i+j=k) (x : X.HB s ℚ_[p] i) (y z : Y.HB s ℚ_[p] j)
     (hy : BETIsoCrossCompatible s p h x y) (hz : BETIsoCrossCompatible s p h x z) :
     BETIsoCrossCompatible s p h x (y + z) := by
-  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hy hz ⊢
+  unfold BETIsoCrossCompatible at hy hz ⊢
   rw [map_add, map_add, hy, hz, map_add, map_add]
 
 private lemma BETIso_cross_smul_right (h : i+j=k) (a : ℚ_[p]) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
     (hy : BETIsoCrossCompatible s p h x y) : BETIsoCrossCompatible s p h x (a • y) := by
-  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hy ⊢
+  unfold BETIsoCrossCompatible at hy ⊢
   rw [map_smul, map_smul, hy, map_smul, map_smul]
 
 -- Use the same rational étale tower for each intermediate product.
@@ -380,13 +381,40 @@ lemma BETIso_crossB (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) :
     (BETIso_cross_add_right s p h) (BETIso_cross_smul_right s p h)
     (BETIso_cross_on_castB s p h) x y
 
+private abbrev BETOfCross (h : i+j=k) (x : X.HB s ℚ i) (y : Y.HB s ℚ j) :
+    ((X ⊗ Y).etTower p k).Rat :=
+  (X ⊗ Y).BET s p k (crossB s ℚ h x y)
+
+private abbrev crossOfBET (h : i+j=k) (x : X.HB s ℚ i) (y : Y.HB s ℚ j) :
+    ((X ⊗ Y).etTower p k).Rat :=
+  crossET p h (X.BET s p i x) (Y.BET s p j y)
+
+private lemma BET_cross_cast_product (h : i+j=k) (x : X.HB s ℚ i) (y : Y.HB s ℚ j) :
+    BETOfCross s p h x y =
+      BETIsoOfCross s p h (X.castB s i ℚ ℚ_[p] x) (Y.castB s j ℚ ℚ_[p] y) :=
+  (BETIso_castB (X ⊗ Y) s p k (crossB s ℚ h x y)).symm.trans
+    (congrArg ((X ⊗ Y).BETIso s p k) (cast_cross s ℚ ℚ_[p] h x y))
+
+private lemma BET_cross_between_casts (h : i+j=k) (x : X.HB s ℚ i) (y : Y.HB s ℚ j) :
+    BETIsoOfCross s p h (X.castB s i ℚ ℚ_[p] x) (Y.castB s j ℚ ℚ_[p] y) =
+      crossOfBETIso s p h (X.castB s i ℚ ℚ_[p] x) (Y.castB s j ℚ ℚ_[p] y) :=
+  BETIso_crossB s p h (X.castB s i ℚ ℚ_[p] x) (Y.castB s j ℚ ℚ_[p] y)
+
+private lemma BET_cross_cast_inputs (h : i+j=k) (x : X.HB s ℚ i) (y : Y.HB s ℚ j) :
+    crossOfBETIso s p h (X.castB s i ℚ ℚ_[p] x) (Y.castB s j ℚ ℚ_[p] y) =
+      crossOfBET s p h x y :=
+  congrArg₂ (fun a b => crossET (A := X) (B := Y) p h a b)
+    (BETIso_castB X s p i x) (BETIso_castB Y s p j y)
+
+private lemma BET_cross_named (h : i+j=k) (x : X.HB s ℚ i) (y : Y.HB s ℚ j) :
+    BETOfCross s p h x y = crossOfBET s p h x y :=
+  (BET_cross_cast_product s p h x y).trans
+    ((BET_cross_between_casts s p h x y).trans (BET_cross_cast_inputs s p h x y))
+
 lemma BET_crossB (h : i+j=k) (x y) :
     (X ⊗ Y).BET s p k (crossB s ℚ h x y) =
-      crossET p h (X.BET s p i x) (Y.BET s p j y) := by
-  rw [← BETIso_castB, cast_cross]
-  change BETIsoOfCross s p h (X.castB s i ℚ ℚ_[p] x) (Y.castB s j ℚ ℚ_[p] y) = _
-  rw [BETIso_crossB]
-  simp only [crossOfBETIso, BETIso_castB]
+      crossET p h (X.BET s p i x) (Y.BET s p j y) :=
+  BET_cross_named s p h x y
 
 end Cell
 
