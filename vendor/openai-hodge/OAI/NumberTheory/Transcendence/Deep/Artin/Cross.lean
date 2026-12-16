@@ -293,48 +293,61 @@ private lemma baseChange_inductionOn₂
     | smul a y hy => exact smul_right a (cM x) y hy
     | tmul y => exact on_generators x y
 
+abbrev BETIsoOfCross (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) :
+    ((X ⊗ Y).etTower p k).Rat :=
+  (X ⊗ Y).BETIso s p k (crossB s ℚ_[p] h x y)
+
+abbrev crossOfBETIso (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) :
+    ((X ⊗ Y).etTower p k).Rat :=
+  crossET p h (X.BETIso s p i x) (Y.BETIso s p j y)
+
 /-- Compatibility of the rational étale comparison with a Betti cross product. -/
 abbrev BETIsoCrossCompatible (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) : Prop :=
-  (X ⊗ Y).BETIso s p k (crossB s ℚ_[p] h x y) =
-    crossET p h (X.BETIso s p i x) (Y.BETIso s p j y)
+  BETIsoOfCross s p h x y = crossOfBETIso s p h x y
 
 private lemma BETIso_cross_add_left (h : i+j=k) (x z : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
     (hx : BETIsoCrossCompatible s p h x y) (hz : BETIsoCrossCompatible s p h z y) :
     BETIsoCrossCompatible s p h (x + z) y := by
-  unfold BETIsoCrossCompatible at hx hz ⊢
+  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hx hz ⊢
   rw [map_add, LinearMap.add_apply, map_add, hx, hz, map_add, map_add, LinearMap.add_apply]
 
 private lemma BETIso_cross_smul_left (h : i+j=k) (a : ℚ_[p]) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
     (hx : BETIsoCrossCompatible s p h x y) : BETIsoCrossCompatible s p h (a • x) y := by
-  unfold BETIsoCrossCompatible at hx ⊢
+  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hx ⊢
   rw [map_smul, LinearMap.smul_apply, map_smul, hx, map_smul, map_smul, LinearMap.smul_apply]
 
 private lemma BETIso_cross_add_right (h : i+j=k) (x : X.HB s ℚ_[p] i) (y z : Y.HB s ℚ_[p] j)
     (hy : BETIsoCrossCompatible s p h x y) (hz : BETIsoCrossCompatible s p h x z) :
     BETIsoCrossCompatible s p h x (y + z) := by
-  unfold BETIsoCrossCompatible at hy hz ⊢
+  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hy hz ⊢
   rw [map_add, map_add, hy, hz, map_add, map_add]
 
 private lemma BETIso_cross_smul_right (h : i+j=k) (a : ℚ_[p]) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
     (hy : BETIsoCrossCompatible s p h x y) : BETIsoCrossCompatible s p h x (a • y) := by
-  unfold BETIsoCrossCompatible at hy ⊢
+  unfold BETIsoCrossCompatible BETIsoOfCross crossOfBETIso at hy ⊢
   rw [map_smul, map_smul, hy, map_smul, map_smul]
 
--- Name the intermediate products so the kernel can reuse their cohomology types.
+-- Use the same rational étale tower for each intermediate product.
 private def BETIsoCrossAfterCast (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
-    (X ⊗ Y).ET p k :=
+    ((X ⊗ Y).etTower p k).Rat :=
   (X ⊗ Y).BETIso s p k ((X ⊗ Y).castB s k ℤ ℚ_[p] (crossB s ℤ h x y))
 
+private def BETIsoCrossTower (h : i+j=k) :
+    (X.etTower p i).BiHom (Y.etTower p j) ((X ⊗ Y).etTower p k) :=
+  crossEtTowerX (SFT.forget _) p h
+
 private def BETIsoCrossIntegral (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
-    (X ⊗ Y).ET p k :=
-  ((X ⊗ Y).etTower p k).toRat (crossETZ p h (X.BETZ s p i x) (Y.BETZ s p j y))
+    ((X ⊗ Y).etTower p k).Rat :=
+  ((X ⊗ Y).etTower p k).toRat ((BETIsoCrossTower (X := X) (Y := Y) p h).lim
+    (X.BETZ s p i x) (Y.BETZ s p j y))
 
 private def BETIsoCrossRational (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
-    (X ⊗ Y).ET p k :=
-  crossET p h ((X.etTower p i).toRat (X.BETZ s p i x)) ((Y.etTower p j).toRat (Y.BETZ s p j y))
+    ((X ⊗ Y).etTower p k).Rat :=
+  (BETIsoCrossTower (X := X) (Y := Y) p h).rat
+    ((X.etTower p i).toRat (X.BETZ s p i x)) ((Y.etTower p j).toRat (Y.BETZ s p j y))
 
 private lemma BETIso_cross_cast_product (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
-    (X ⊗ Y).BETIso s p k (crossB s ℚ_[p] h (X.castB s i ℤ ℚ_[p] x) (Y.castB s j ℤ ℚ_[p] y)) =
+    BETIsoOfCross s p h (X.castB s i ℤ ℚ_[p] x) (Y.castB s j ℤ ℚ_[p] y) =
       BETIsoCrossAfterCast s p h x y :=
   congrArg ((X ⊗ Y).BETIso s p k) (cast_cross s ℤ ℚ_[p] h x y).symm
 
@@ -345,12 +358,11 @@ private lemma BETIso_cross_integral (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s �
 
 private lemma BETIso_cross_rationalize (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
     BETIsoCrossIntegral s p h x y = BETIsoCrossRational s p h x y :=
-  ((crossEtTowerX (SFT.forget _) p h).rat_toRat (X.BETZ s p i x) (Y.BETZ s p j y)).symm
+  ((BETIsoCrossTower (X := X) (Y := Y) p h).rat_toRat (X.BETZ s p i x) (Y.BETZ s p j y)).symm
 
 private lemma BETIso_cross_cast_inputs (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
     BETIsoCrossRational s p h x y =
-      crossET p h (X.BETIso s p i (X.castB s i ℤ ℚ_[p] x))
-        (Y.BETIso s p j (Y.castB s j ℤ ℚ_[p] y)) :=
+      crossOfBETIso s p h (X.castB s i ℤ ℚ_[p] x) (Y.castB s j ℤ ℚ_[p] y) :=
   congrArg₂ (fun a b => crossET (A := X) (B := Y) p h a b)
     (BETIso_castB_int X s p i x).symm (BETIso_castB_int Y s p j y).symm
 
@@ -371,7 +383,10 @@ lemma BETIso_crossB (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) :
 lemma BET_crossB (h : i+j=k) (x y) :
     (X ⊗ Y).BET s p k (crossB s ℚ h x y) =
       crossET p h (X.BET s p i x) (Y.BET s p j y) := by
-  rw [← BETIso_castB, cast_cross, BETIso_crossB, BETIso_castB, BETIso_castB]
+  rw [← BETIso_castB, cast_cross]
+  change BETIsoOfCross s p h (X.castB s i ℚ ℚ_[p] x) (Y.castB s j ℚ ℚ_[p] y) = _
+  rw [BETIso_crossB]
+  simp only [crossOfBETIso, BETIso_castB]
 
 end Cell
 
