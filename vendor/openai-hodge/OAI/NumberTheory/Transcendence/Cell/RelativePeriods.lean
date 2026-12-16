@@ -35,10 +35,26 @@ section
 
 variable (X : Cell (SchFT A)) (s : A →+* ℂ)
 
-def periodN (i : ℤ) : X.HN i →ₛₗ[s] X.HB (Sp.pt s) ℂ i :=
-  let Xc := X.bch (Sp.map s)
-  ((isCart_bc X _).pullBEquiv ℂ i (hol_pt_comp (RingHom.id_comp s))).symm.toLinearMap.comp
-    ((Xc.period idC i).comp ((Xc.fromN i).comp ((X.bc _).pullN i)))
+def periodN_fromFiberBetti (i : ℤ) :=
+  ((isCart_bc X _).pullBEquiv ℂ i (hol_pt_comp (RingHom.id_comp s))).symm.toLinearMap
+
+/-- The de Rham unit on the complex fiber, with the same cochain complex
+as the codomain of naïve pullback. -/
+def periodN_fromFiberNaive (i : ℤ) :=
+  let Xc : Cell (SFT (Sp ℂ)) := X.bch (Sp.map s)
+  let α : Cx.NatX (naive DiffSpace.derived ℂ) (dR ℂ) := dRunit ℂ
+  (Xc.cohNat α).HLinear (cohNat_linear (R := ℂ) dRunit_linear) i
+
+def periodN_deRhamMap (i : ℤ) :=
+  (periodN_fromFiberNaive X s i).comp ((X.bc (Sp.map s)).pullN i)
+
+def periodN_fiberMap (i : ℤ) :=
+  ((X.bch (Sp.map s)).period idC i).comp (periodN_deRhamMap X s i)
+
+/-- The relative period map, with its source and target inferred from
+the component maps to share their cohomology instances. -/
+def periodN (i : ℤ) :=
+  (periodN_fromFiberBetti X s i).comp (periodN_fiberMap X s i)
 
 variable {i : ℤ}
 
