@@ -47,30 +47,30 @@ theorem weierstrassRelativeFrameForm_specialize (j : Fin 2) :
 
 section BasisVectors
 
-set_option backward.isDefEq.respectTransparency false in
-theorem weierstrassRelativeBasis_apply (j : Fin 2) :
-    letI : Algebra.FinitePresentation R (EllipticAffineRing a b) :=
-      (ellipticAffine_smooth h₂ hD).finitePresentation
-    letI : Smooth (Sp.map (algebraMap R (EllipticAffineRing a b))) := by
-      rw [Sp.map, HasRingHomProperty.Spec_iff (P := @Smooth)]
-      exact RingHom.smooth_algebraMap.mpr (ellipticAffine_smooth h₂ hD)
-    weierstrassRelativeBasis a b h₂ hD j =
-      affineKaehlerHN R (EllipticAffineRing a b) (weierstrassAffine_rdim a b h₂ hD)
-        (Submodule.Quotient.mk (weierstrassRelativeFrameForm a b h₂ hD j)) := by
-  letI : Algebra.FinitePresentation R (EllipticAffineRing a b) :=
-    (ellipticAffine_smooth h₂ hD).finitePresentation
-  letI : Smooth (Sp.map (algebraMap R (EllipticAffineRing a b))) := by
-    rw [Sp.map, HasRingHomProperty.Spec_iff (P := @Smooth)]
-    exact RingHom.smooth_algebraMap.mpr (ellipticAffine_smooth h₂ hD)
-  unfold weierstrassRelativeBasis
+private theorem mappedFinTwoBasis_apply
+    {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (g : (R × R) ≃ₗ[R] M) (e : M ≃ₗ[R] N) (j : Fin 2) :
+    ((Pi.basisFun R (Fin 2)).map ((LinearEquiv.finTwoArrow R R).trans (g.trans e))) j =
+      e (g (LinearEquiv.finTwoArrow R R (Pi.single j 1))) := by
   simp only [Basis.map_apply, LinearEquiv.trans_apply, Pi.basisFun_apply]
-  change (affineKaehlerHN R (EllipticAffineRing a b) (weierstrassAffine_rdim a b h₂ hD))
-      (ellipticKaehlerBasisMap R a b h₂ hD (LinearEquiv.finTwoArrow R R (Pi.single j 1))) =
-    (affineKaehlerHN R (EllipticAffineRing a b) (weierstrassAffine_rdim a b h₂ hD)) _
-  apply congrArg (affineKaehlerHN R (EllipticAffineRing a b) (weierstrassAffine_rdim a b h₂ hD))
+
+private theorem weierstrassKaehlerBasis_single (j : Fin 2) :
+    ellipticKaehlerBasisEquiv R a b h₂ hD (LinearEquiv.finTwoArrow R R (Pi.single j 1)) =
+      Submodule.Quotient.mk (weierstrassRelativeFrameForm a b h₂ hD j) := by
+  change ellipticKaehlerBasisMap R a b h₂ hD
+    (LinearEquiv.finTwoArrow R R (Pi.single j 1)) = _
   unfold ellipticKaehlerBasisMap
   fin_cases j <;>
     simp [LinearEquiv.finTwoArrow, LinearMap.smulRight_apply, weierstrassRelativeFrameForm]
+
+theorem weierstrassRelativeBasis_apply (j : Fin 2) :
+    weierstrassRelativeBasis a b h₂ hD j =
+      weierstrassRelativeHNMap a b h₂ hD
+        (Submodule.Quotient.mk (weierstrassRelativeFrameForm a b h₂ hD j)) :=
+  (mappedFinTwoBasis_apply (ellipticKaehlerBasisEquiv R a b h₂ hD)
+    (weierstrassRelativeHNMap a b h₂ hD) j).trans
+    (congrArg (weierstrassRelativeHNMap a b h₂ hD)
+      (weierstrassKaehlerBasis_single a b h₂ hD j))
 
 end BasisVectors
 
