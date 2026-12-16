@@ -45,8 +45,10 @@ namespace Along
 variable {σ : K →+* L} {τ : L →+* M}
 variable (f : Along U X (Sp.map σ))
 
-/-- Pullback on naïve de Rham cohomology over an arbitrary ring map. -/
-def pullN (f : Along U X (Sp.map σ)) (i : ℤ) : X.HN i →ₛₗ[σ] U.HN i :=
+/-- Pullback on naïve de Rham cohomology over an arbitrary ring map.
+Infer the result type from `HSemilinear` to share the cochain complexes directly
+during kernel replay. -/
+def pullN (f : Along U X (Sp.map σ)) (i : ℤ) :=
   (f.pull (Nbase σ)).HSemilinear (f.pull_semilinear (Nbase_semi σ)) i
 
 lemma pullN_apply (x : X.HN i) :
