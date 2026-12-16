@@ -98,8 +98,10 @@ lemma mhs_cross (h : i+j=d)
     intro p q x y hx hy
     have hx' := (a.mem_W x p).mp ((congrArg (fun A => x ∈ A p) a.mhs_W).mp hx)
     have hy' := (b.mem_W y q).mp ((congrArg (fun B => y ∈ B q) b.mhs_W).mp hy)
-    have hcross := (congrArg (fun z => z ∈ (X ⊗ Y).W s ℂ d (p+q)) (compare x y)).mpr
-      (crossB_mem_W h hx' hy')
+    have hweight : crossB (Sp.pt s) ℂ h (a.B x) (b.B y) ∈ (X ⊗ Y).W s ℂ d (p+q) := by
+      rw [crossB, crossS_apply]
+      exact viaCup_mem_W (AddMonoidHom.mul : ℂ →+ ℂ →+ ℂ) h hx' hy'
+    have hcross := (congrArg (fun z => z ∈ (X ⊗ Y).W s ℂ d (p+q)) (compare x y)).mpr hweight
     exact (congrArg (fun C => f.mulVecLin (vecTensor x y) ∈ C (p+q)) c.mhs_W).mpr
       ((c.mem_W _ _).mpr hcross)
   · intro w

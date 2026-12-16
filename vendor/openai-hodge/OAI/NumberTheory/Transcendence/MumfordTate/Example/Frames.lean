@@ -50,10 +50,12 @@ lemma Choice.Witness.hodge (h : L.Witness r) (a) :
     (cell marks).period s 1 (r.d a) ∈ (cell marks).F s 1 ((matrix L.logs).deg a) := by
   cases a with
   | none =>
-    rw [h.dlog]
-    exact Cell.period_mem_F _ _ _ (DlogTheory.dlog_F ..)
+    have hdeg : (matrix L.logs).deg none = 1 := rfl
+    rw [h.dlog, hdeg]
+    exact Cell.period_mem_F (cell marks) s 1 (p := 1) (DlogTheory.dlog_F k ι marks)
   | some i =>
-    rw [Cell.F_eq_top]
+    have hdeg : (matrix L.logs).deg (some i) = 0 := rfl
+    rw [hdeg, Cell.F_eq_top]
     · exact Submodule.mem_top
     · exact le_rfl
 
