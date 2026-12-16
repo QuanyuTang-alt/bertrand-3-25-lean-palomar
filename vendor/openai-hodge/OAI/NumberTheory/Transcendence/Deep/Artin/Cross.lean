@@ -271,23 +271,102 @@ lemma BETZ_crossB (h : i+j=k) (x y) :
       crossETZ p h (X.BETZ s p i x) (Y.BETZ s p j y) := by
   rw [← BETIsoZ_castB, cast_cross, BETIsoZ_crossB, BETIsoZ_castB, BETIsoZ_castB]
 
-lemma BETIso_crossB (h : i+j=k) (x y) :
-    (X ⊗ Y).BETIso s p k (crossB s ℚ_[p] h x y) =
-      crossET p h (X.BETIso s p i x) (Y.BETIso s p j y) := by
-  induction x using (X.isBaseChange_castB s i ℤ ℚ_[p]).inductionOn with
-
-  | add _ _ h₁ h₂ => rw [map_add, LinearMap.add_apply, map_add, h₁, h₂, map_add,
-      map_add, LinearMap.add_apply]
-  | smul _ _ hx => rw [map_smul, LinearMap.smul_apply, map_smul, hx, map_smul, map_smul,
-      LinearMap.smul_apply]
+omit [ArtinKit] in
+private lemma baseChange_inductionOn₂
+    {D E M N M' N' : Type*} [CommSemiring D] [CommSemiring E] [Algebra D E]
+    [AddCommMonoid M] [Module D M] [AddCommMonoid N] [Module D N]
+    [AddCommMonoid M'] [Module D M'] [Module E M'] [IsScalarTower D E M']
+    [AddCommMonoid N'] [Module D N'] [Module E N'] [IsScalarTower D E N']
+    {cM : M →ₗ[D] M'} {cN : N →ₗ[D] N'} (hM : IsBaseChange E cM) (hN : IsBaseChange E cN)
+    (P : M' → N' → Prop)
+    (add_left : ∀ x z y, P x y → P z y → P (x + z) y)
+    (smul_left : ∀ (a : E) x y, P x y → P (a • x) y)
+    (add_right : ∀ x y z, P x y → P x z → P x (y + z))
+    (smul_right : ∀ (a : E) x y, P x y → P x (a • y))
+    (on_generators : ∀ x y, P (cM x) (cN y)) (x : M') (y : N') : P x y := by
+  induction x using hM.inductionOn with
+  | add x z hx hz => exact add_left x z y hx hz
+  | smul a x hx => exact smul_left a x y hx
   | tmul x =>
-    induction y using (Y.isBaseChange_castB s j ℤ ℚ_[p]).inductionOn with
+    induction y using hN.inductionOn with
+    | add y z hy hz => exact add_right (cM x) y z hy hz
+    | smul a y hy => exact smul_right a (cM x) y hy
+    | tmul y => exact on_generators x y
 
-    | add _ _ h₁ h₂ => rw [map_add, map_add, h₁, h₂, map_add, map_add]
-    | smul _ _ hy => rw [map_smul, map_smul, hy, map_smul, map_smul]
-    | tmul y =>
-      rw [← cast_cross, BETIso_castB_int, BETIso_castB_int, BETIso_castB_int, BETZ_crossB]
-      exact ((crossEtTowerX (SFT.forget _) p h).rat_toRat _ _).symm
+/-- Compatibility of the rational étale comparison with a Betti cross product. -/
+abbrev BETIsoCrossCompatible (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) : Prop :=
+  (X ⊗ Y).BETIso s p k (crossB s ℚ_[p] h x y) =
+    crossET p h (X.BETIso s p i x) (Y.BETIso s p j y)
+
+private lemma BETIso_cross_add_left (h : i+j=k) (x z : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
+    (hx : BETIsoCrossCompatible s p h x y) (hz : BETIsoCrossCompatible s p h z y) :
+    BETIsoCrossCompatible s p h (x + z) y := by
+  unfold BETIsoCrossCompatible at hx hz ⊢
+  rw [map_add, LinearMap.add_apply, map_add, hx, hz, map_add, map_add, LinearMap.add_apply]
+
+private lemma BETIso_cross_smul_left (h : i+j=k) (a : ℚ_[p]) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
+    (hx : BETIsoCrossCompatible s p h x y) : BETIsoCrossCompatible s p h (a • x) y := by
+  unfold BETIsoCrossCompatible at hx ⊢
+  rw [map_smul, LinearMap.smul_apply, map_smul, hx, map_smul, map_smul, LinearMap.smul_apply]
+
+private lemma BETIso_cross_add_right (h : i+j=k) (x : X.HB s ℚ_[p] i) (y z : Y.HB s ℚ_[p] j)
+    (hy : BETIsoCrossCompatible s p h x y) (hz : BETIsoCrossCompatible s p h x z) :
+    BETIsoCrossCompatible s p h x (y + z) := by
+  unfold BETIsoCrossCompatible at hy hz ⊢
+  rw [map_add, map_add, hy, hz, map_add, map_add]
+
+private lemma BETIso_cross_smul_right (h : i+j=k) (a : ℚ_[p]) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j)
+    (hy : BETIsoCrossCompatible s p h x y) : BETIsoCrossCompatible s p h x (a • y) := by
+  unfold BETIsoCrossCompatible at hy ⊢
+  rw [map_smul, map_smul, hy, map_smul, map_smul]
+
+-- Name the intermediate products so the kernel can reuse their cohomology types.
+private def BETIsoCrossAfterCast (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    (X ⊗ Y).ET p k :=
+  (X ⊗ Y).BETIso s p k ((X ⊗ Y).castB s k ℤ ℚ_[p] (crossB s ℤ h x y))
+
+private def BETIsoCrossIntegral (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    (X ⊗ Y).ET p k :=
+  ((X ⊗ Y).etTower p k).toRat (crossETZ p h (X.BETZ s p i x) (Y.BETZ s p j y))
+
+private def BETIsoCrossRational (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    (X ⊗ Y).ET p k :=
+  crossET p h ((X.etTower p i).toRat (X.BETZ s p i x)) ((Y.etTower p j).toRat (Y.BETZ s p j y))
+
+private lemma BETIso_cross_cast_product (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    (X ⊗ Y).BETIso s p k (crossB s ℚ_[p] h (X.castB s i ℤ ℚ_[p] x) (Y.castB s j ℤ ℚ_[p] y)) =
+      BETIsoCrossAfterCast s p h x y :=
+  congrArg ((X ⊗ Y).BETIso s p k) (cast_cross s ℤ ℚ_[p] h x y).symm
+
+private lemma BETIso_cross_integral (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    BETIsoCrossAfterCast s p h x y = BETIsoCrossIntegral s p h x y :=
+  (BETIso_castB_int (X ⊗ Y) s p k (crossB s ℤ h x y)).trans
+    (congrArg ((X ⊗ Y).etTower p k).toRat (BETZ_crossB s p h x y))
+
+private lemma BETIso_cross_rationalize (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    BETIsoCrossIntegral s p h x y = BETIsoCrossRational s p h x y :=
+  ((crossEtTowerX (SFT.forget _) p h).rat_toRat (X.BETZ s p i x) (Y.BETZ s p j y)).symm
+
+private lemma BETIso_cross_cast_inputs (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    BETIsoCrossRational s p h x y =
+      crossET p h (X.BETIso s p i (X.castB s i ℤ ℚ_[p] x))
+        (Y.BETIso s p j (Y.castB s j ℤ ℚ_[p] y)) :=
+  congrArg₂ (fun a b => crossET (A := X) (B := Y) p h a b)
+    (BETIso_castB_int X s p i x).symm (BETIso_castB_int Y s p j y).symm
+
+private lemma BETIso_cross_on_castB (h : i+j=k) (x : X.HB s ℤ i) (y : Y.HB s ℤ j) :
+    BETIsoCrossCompatible s p h (X.castB s i ℤ ℚ_[p] x) (Y.castB s j ℤ ℚ_[p] y) :=
+  (BETIso_cross_cast_product s p h x y).trans
+    ((BETIso_cross_integral s p h x y).trans
+      ((BETIso_cross_rationalize s p h x y).trans (BETIso_cross_cast_inputs s p h x y)))
+
+lemma BETIso_crossB (h : i+j=k) (x : X.HB s ℚ_[p] i) (y : Y.HB s ℚ_[p] j) :
+    BETIsoCrossCompatible (X := X) (Y := Y) s p h x y :=
+  baseChange_inductionOn₂ (X.isBaseChange_castB s i ℤ ℚ_[p])
+    (Y.isBaseChange_castB s j ℤ ℚ_[p]) (BETIsoCrossCompatible (X := X) (Y := Y) s p h)
+    (BETIso_cross_add_left s p h) (BETIso_cross_smul_left s p h)
+    (BETIso_cross_add_right s p h) (BETIso_cross_smul_right s p h)
+    (BETIso_cross_on_castB s p h) x y
 
 lemma BET_crossB (h : i+j=k) (x y) :
     (X ⊗ Y).BET s p k (crossB s ℚ h x y) =
