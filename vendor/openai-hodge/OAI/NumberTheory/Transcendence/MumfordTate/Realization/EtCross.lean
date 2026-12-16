@@ -18,17 +18,42 @@ open MumfordTate
 
 variable [ArtinKit] (p : ℕ) [Fact p.Prime] {i j d : ℤ} (h : i+j=d)
 
-lemma Along.etLift_crossB {S : Scheme.{0}} {s : S.pt ℂ}
+section AlongCross
+
+variable {S : Scheme.{0}} {s : S.pt ℂ}
     {X Y : Cell (SFT S)} {L : Type} [Field L] [IsAlgClosed L]
     {X' Y' : Cell (SchFT L)} {t : (Sp L).pt ℂ} {u : Sp L ⟶ S}
-    (f : Along X' X u) (g : Along Y' Y u) (e : u.pt t = s) (x y) :
+    (f : Along X' X u) (g : Along Y' Y u) (e : u.pt t = s)
+    (x : X.HB s ℚ i) (y : Y.HB s ℚ j)
+
+-- Name the three values in the same étale cohomology group before composing.
+private abbrev etLiftOfCross : (X' ⊗ Y').ET p d :=
+  (f.prod g).etLift p d e (crossB s ℚ h x y)
+
+private abbrev betOfPulledCross : (X' ⊗ Y').ET p d :=
+  (X' ⊗ Y').BET t p d (crossB t ℚ h (f.pullB ℚ i e x) (g.pullB ℚ j e y))
+
+private abbrev crossOfEtLift : (X' ⊗ Y').ET p d :=
+  crossET p h (f.etLift p i e x) (g.etLift p j e y)
+
+private lemma etLiftOfCross_eq :
+    etLiftOfCross p h f g e x y = betOfPulledCross p h f g e x y :=
+  congrArg (fun z : (X' ⊗ Y').HB t ℚ d => (X' ⊗ Y').BET t p d z)
+    (Along.pullB_crossB ℚ h e f g x y)
+
+private lemma betOfPulledCross_eq :
+    betOfPulledCross p h f g e x y = crossOfEtLift p h f g e x y :=
+  BET_crossB t p h (f.pullB ℚ i e x) (g.pullB ℚ j e y)
+
+private lemma etLift_cross_eq : etLiftOfCross p h f g e x y = crossOfEtLift p h f g e x y :=
+  (etLiftOfCross_eq p h f g e x y).trans (betOfPulledCross_eq p h f g e x y)
+
+lemma Along.etLift_crossB :
     (f.prod g).etLift p d e (crossB s ℚ h x y) =
-      crossET p h (f.etLift p i e x) (g.etLift p j e y) := by
-  change (X'.prodCell Y').BET t p d ((f.prod g).pullB ℚ d e (crossB s ℚ h x y)) =
-    crossET p h (X'.BET t p i (f.pullB ℚ i e x)) (Y'.BET t p j (g.pullB ℚ j e y))
-  exact (congrArg (fun z : (X'.prodCell Y').HB t ℚ d => (X'.prodCell Y').BET t p d z)
-    (pullB_crossB ℚ h e f g x y)).trans
-    (BET_crossB t p h (f.pullB ℚ i e x) (g.pullB ℚ j e y))
+      crossET p h (f.etLift p i e x) (g.etLift p j e y) :=
+  etLift_cross_eq p h f g e x y
+
+end AlongCross
 
 variable {k : Type} [Field k] {s t : k →+* ℂ} {X Y : Cell (SchFT k)}
   {l m n : Type} [DecidableEq l] [Fintype l] [DecidableEq m] [Fintype m] [DecidableEq n] [Fintype n]
