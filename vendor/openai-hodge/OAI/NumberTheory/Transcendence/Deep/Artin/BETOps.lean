@@ -151,8 +151,7 @@ lemma BETZ_shiftB {d : ℤ} (e : d + j = i) (x) :
   (X.BETOp_shift s p e).lim x
 
 lemma BET_shiftB {d : ℤ} (e : d + j = i) (x) :
-    X.BET s p j (X.shiftB s ℚ e x) =
-      X.shiftETX (SFT.forget _) p e ((X.shift d).BET s p i x) :=
+    type_of% ((X.BETOp_shift s p e).rat x) :=
   (X.BETOp_shift s p e).rat x
 
 lemma single_EB_BETZ (V : SchFT K) (i : ℤ) (x : (single V).HB s ℤ i) (n : ℕ) :

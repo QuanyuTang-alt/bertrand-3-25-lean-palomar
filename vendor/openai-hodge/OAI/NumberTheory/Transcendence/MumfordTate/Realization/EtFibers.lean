@@ -70,12 +70,54 @@ lemma etLift_lcomp (f : Along Y X u) {Z : Cell (SchFT K)} (g : Z ⟶ Y)
   rw [etLift_apply, pullB_lcomp, Cell.BET_pullB]
   rfl
 
-lemma shiftETX_etLift (f : Along Y X u)
-    (p : ℕ) [Fact p.Prime] {d j i : ℤ} (e : d + j = i) (h : u.pt t = s) (x) :
-    Y.shiftETX (SFT.forget _) p e ((f.shift d).etLift p i h x) =
-      f.etLift p j h (X.shiftB s ℚ e x) := by
-  rw [etLift_apply, ← BET_shiftB, shiftB_pullB]
-  rfl
+section EtaleShift
+
+private abbrev eqLhs {A : Sort*} {a b : A} (_ : a = b) : A := a
+private abbrev eqRhs {A : Sort*} {a b : A} (_ : a = b) : A := b
+
+variable (f : Along Y X u) (p : ℕ) [Fact p.Prime] {d j i : ℤ}
+    (e : d + j = i) (h : u.pt t = s) (x : (X.shift d).HB s ℚ i)
+
+abbrev ratShiftMap : ((Y.shift d).etTower p i).Rat →ₗ[ℚ_[p]] (Y.etTower p j).Rat :=
+  @Deep.ATower.Hom.rat p _ ((Y.shift d).etTower p i) (Y.etTower p j)
+    (Y.shiftEtTowerX (SFT.forget _) p e)
+
+private abbrev ratOfEtLift : Y.ET p j :=
+  ratShiftMap (Y := Y) p e ((f.shift d).etLift p i h x)
+
+-- Read both terms from the comparison lemma so they share its coercions.
+private abbrev ratOfPulledBet : Y.ET p j :=
+  eqRhs (BET_shiftB Y t p e ((f.shift d).pullB ℚ i h x))
+
+private abbrev betOfShiftedPull : Y.ET p j :=
+  eqLhs (BET_shiftB Y t p e ((f.shift d).pullB ℚ i h x))
+
+private abbrev etLiftOfShift : Y.ET p j :=
+  f.etLift p j h (X.shiftB s ℚ e x)
+
+private lemma ratOfEtLift_eq :
+    ratOfEtLift f p e h x = ratOfPulledBet f p e h x :=
+  congrArg (α := ((Y.shift d).etTower p i).Rat) (β := Y.ET p j)
+    (fun a => ratShiftMap (Y := Y) p e a) ((f.shift d).etLift_apply p i h x)
+
+private lemma ratOfPulledBet_eq :
+    ratOfPulledBet f p e h x = betOfShiftedPull f p e h x :=
+  (BET_shiftB Y t p e ((f.shift d).pullB ℚ i h x)).symm
+
+private lemma betOfShiftedPull_eq :
+    betOfShiftedPull f p e h x = etLiftOfShift f p e h x :=
+  congrArg (Y.BET t p j) (f.shiftB_pullB ℚ h e x)
+
+private lemma shiftEtLift_eq : ratOfEtLift f p e h x = etLiftOfShift f p e h x :=
+  (ratOfEtLift_eq f p e h x).trans
+    ((ratOfPulledBet_eq f p e h x).trans (betOfShiftedPull_eq f p e h x))
+
+lemma shiftETX_etLift :
+    @Eq (Y.ET p j) (ratShiftMap (Y := Y) p e ((f.shift d).etLift p i h x))
+      (f.etLift p j h (X.shiftB s ℚ e x)) :=
+  shiftEtLift_eq f p e h x
+
+end EtaleShift
 
 end Along
 
@@ -199,10 +241,14 @@ lemma etTrans_shift {d j : ℤ} (z : d + j = i)
   let g := X.bc (Sp.map ht.lift)
   have e := qbarPtAt_lift hs ht h
   have hf := ((g.shift d).expresses_etTrans p e ht.pt_lift a a').map
-    ((X.bch _).shiftETX (SFT.forget _) p z).toLinearMap
-  simp only [LinearEquiv.coe_coe, Along.shiftETX_etLift] at hf
+    (Along.ratShiftMap (Y := X.bch _) p z)
+  have hf' : Expresses (((X.shift d).etTrans p σ a a').val)
+      (fun k => g.etLift p j e (X.shiftB (Sp.pt s) ℚ z (a k)))
+      (fun k => g.etLift p j ht.pt_lift (X.shiftB (Sp.pt t) ℚ z (a' k))) :=
+    hf.congr (fun k => Along.shiftETX_etLift g p z e (a k))
+      (fun k => Along.shiftETX_etLift g p z ht.pt_lift (a' k))
   symm
-  exact hf.square (g.expresses_etTrans p e ht.pt_lift b b')
+  exact hf'.square (g.expresses_etTrans p e ht.pt_lift b b')
     ((Expresses.toMatrix a b _).mapₛₗ _)
     ((Expresses.toMatrix a' b' _).mapₛₗ _)
     (b'.formsBasis.map_bc (X.isBC_geomEtLift ..)).linearIndependent
