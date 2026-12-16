@@ -24,17 +24,23 @@ variable {hD : IsUnit (4*a^3+27*d^2)}
 local notation "X" => Cell.single (weierstrassAffineSFT a d h2 hD)
 local notation "D" => weierstrassCubicModel a d h6 hD
 
+/-- Specialization of the chosen relative classes to the normalized
+de Rham basis of the complex fiber. -/
+def NativeAffineBasisNormalization {K : Type} [Field K]
+    (ω : Fin 2 → (X).HN 1) (fEmb : H.A →+* K) : Prop :=
+  let s := weierstrassCalibrationModel (fEmb a) (fEmb d) (weierstrass_two_unit_map fEmb h2)
+    (weierstrass_discriminant_unit_map fEmb hD)
+  let u := Cell.Along.singleCart (weierstrassCalibrationCart a d fEmb h2 hD)
+  ∀ b : Basis (Fin 2) K ((Cell.single (U s)).HD 1), IsAffineNormalizedBasis s b →
+    CalibratedDeRhamCoordinates u ω b
+
 set_option backward.isDefEq.respectTransparency false in
 /-- The absolute calibrated loops, algebraic de Rham normalization and
 quasi-period table determine the actual relative period gauge. -/
 theorem nativeAffineCalibration_exists
     [Cell.Frames.Existence] [Cell.Frames.PeriodBC] [Geo.Comparison]
     (ω : Fin 2 → (X).HN 1) (fEmb : H.A →+* ℂ) (τ : ℍ) (w : ℂ) (h : (D).Pattern (Sp.pt fEmb) τ w)
-    (hN : let s := weierstrassCalibrationModel (fEmb a) (fEmb d) (weierstrass_two_unit_map fEmb h2)
-            (weierstrass_discriminant_unit_map fEmb hD)
-          let u := Cell.Along.singleCart (weierstrassCalibrationCart a d fEmb h2 hD)
-          ∀ b : Basis (Fin 2) ℂ ((Cell.single (U s)).HD 1), IsAffineNormalizedBasis s b →
-            ∀ j, (Cell.single (U s)).fromN 1 (u.pullN 1 (ω j)) = b j) :
+    (hN : NativeAffineBasisNormalization ω fEmb) :
     Nonempty (NativeAffineCalibration ω (Sp.pt fEmb) τ w h) := by
   let L := scalePair (stdPair τ) w h.ne
   let s := weierstrassCalibrationModel (fEmb a) (fEmb d) (weierstrass_two_unit_map fEmb h2)
@@ -50,9 +56,12 @@ theorem nativeAffineCalibration_exists
   let m := relativeAffineLoopFrame_of_calibrated a d h2 h6 hD fEmb τ w h r ℓ hDual hCoords
   have hb (j : Fin 2) : (Cell.Along.singleCart u).pullB ℚ 1 e (m.basis j) = r.b j :=
     g.apply_symm_apply (r.b j)
-  refine ⟨⟨m,r.period⁻¹,?_,hTable⟩⟩
-  exact fitsPeriod_of_calibratedCoeffs (K := ℂ) (A := H.A)
-    (s := s) (u := Cell.Along.singleCart u)
-    (Cell.Along.isCart_singleCart u) e m.basis ω r hb (hN r.d hr)
+  unfold NativeAffineBasisNormalization at hN
+  have hFit : FitsPeriod (Sp.pt fEmb) m.basis ω r.period⁻¹ :=
+    @fitsPeriod_of_calibratedCoeffs ℂ H.A Complex.instField H.ring
+      ‹Geo.Comparison› ‹Cell.Frames.PeriodBC› s (RingHom.id ℂ) X fEmb
+      (Cell.Along.singleCart u) (Cell.Along.isCart_singleCart u)
+      e m.basis ω r hb (hN r.d hr)
+  exact ⟨⟨m, r.period⁻¹, @hFit, hTable⟩⟩
 
 end Bertrand325

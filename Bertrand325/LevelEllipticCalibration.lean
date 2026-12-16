@@ -36,8 +36,24 @@ local notation "b" i => ellipticLevelCoefficient I i 1
 local notation "h2" => ellipticLevelBase_two_isUnit E
 local notation "h6" => ellipticLevelBase_six_isUnit (E := E) (κ := Fin n)
 local notation "hD" i => ellipticLevelCoefficient_discriminant_isUnit I hI i
-local notation "dR" i => weierstrassRelativeBasis (a i) (b i) h2 (hD i)
+omit [Geo.Comparison] [Cell.Frames.Existence] [Cell.Frames.PeriodBC] in
+theorem ellipticLevelHall_charZero : CharZero (Hall.A H) :=
+  inferInstanceAs (CharZero (EllipticLevelBase E (Fin n)))
+
+local notation "dR" i =>
+  @weierstrassRelativeBasis (Hall.A H) (Hall.ring H)
+    (@MarkedSystems.instIsDomainA H) (ellipticLevelHall_charZero I hI τ) (Hall.rat H)
+    (a i) (b i) h2 (hD i)
 local notation "cub" i => weierstrassCubicModel (a i) (b i) h6 (hD i)
+
+omit [Geo.Comparison] [Cell.Frames.Existence] [Cell.Frames.PeriodBC] in
+private theorem weierstrassRelativeBasis_normalizes
+    {H₀ : Hall} [IsNoetherianRing H₀.A] [CharZero H₀.A] (a₀ d₀ : H₀.A)
+    (h₂ : IsUnit (2 : H₀.A)) (hΔ : IsUnit (4*a₀^3+27*d₀^2))
+    {K : Type} [Field K] [CharZero K] (f : H₀.A →+* K) :
+    NativeAffineBasisNormalization («H» := H₀) («a» := a₀) (d := d₀) («h2» := h₂) («hD» := hΔ)
+      (weierstrassRelativeBasis a₀ d₀ h₂ hΔ) f :=
+  fun basis hb => weierstrassCalibrationCart_specialization a₀ d₀ f h₂ hΔ (d := basis) hb
 
 set_option backward.isDefEq.respectTransparency false in
 theorem everyLevelEllipticCalibration (i : Fin n) (s : (Sp (H).A).pt ℂ) (z : ℍ) (w : ℂ)
@@ -48,7 +64,8 @@ theorem everyLevelEllipticCalibration (i : Fin n) (s : (Sp (H).A).pt ℂ) (z : �
     ⟨s.toRingHom, Sp.pt_toRingHom s⟩
   exact nativeAffineCalibration_exists («H» := H) («a» := a i) («d» := b i)
     («h2» := h2) («h6» := h6) («hD» := hD i) (dR i) f z w hp
-    (fun r hr => weierstrassCalibrationCart_specialization (a i) (b i) f h2 (hD i) hr)
+    (@weierstrassRelativeBasis_normalizes (H) ‹IsNoetherianRing (H).A› (ellipticLevelHall_charZero I hI τ)
+      (a i) (b i) h2 (hD i) ℂ Complex.instField Complex.instCharZero f)
 
 set_option backward.isDefEq.respectTransparency false in
 theorem levelElliptic_normalizedBasis_at_anchor (i : Fin n) :
