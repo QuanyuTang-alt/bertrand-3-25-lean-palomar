@@ -29,7 +29,10 @@ local notation "b" i => ellipticLevelCoefficient I i 1
 local notation "h2" => ellipticLevelBase_two_isUnit E
 local notation "h6" => ellipticLevelBase_six_isUnit (E := E) (κ := Fin n)
 local notation "hD" i => ellipticLevelCoefficient_discriminant_isUnit I hI i
-local notation "d" i => weierstrassRelativeBasis (a i) (b i) h2 (hD i)
+local notation "d" i =>
+  @weierstrassRelativeBasis (Hall.A H) (Hall.ring H)
+    (@MarkedSystems.instIsDomainA H) (ellipticLevelHall_charZero I hI τ)
+    (Hall.rat H) (a i) (b i) h2 (hD i)
 local notation "L" => ContinuousMap.comp (Hall.seat H) (Hall.loc H)
 
 variable (U : LevelLatticeLift I hI τ)

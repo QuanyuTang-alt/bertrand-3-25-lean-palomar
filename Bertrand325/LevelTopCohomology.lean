@@ -30,13 +30,11 @@ local notation "b" => ellipticLevelCoefficient I i 1
 local notation "h2" => ellipticLevelBase_two_isUnit E
 local notation "hD" => ellipticLevelCoefficient_discriminant_isUnit I hI i
 local notation "X" => Cell.single (weierstrassAffineSFT a b h2 hD)
-local notation "d" => weierstrassRelativeBasis (R := EllipticLevelBase E κ) a b h2 hD
+local notation "dF" =>
+  (@levelEllipticDeRhamBasis κ _ E _ I hI τ a b h2 hD)
+local notation "d" =>
+  (@levelAffineBasisValues κ _ E _ I hI τ i dF)
 local notation "L" => ContinuousMap.comp (Hall.seat H) (Hall.loc H)
-
-variable (G : LevelEllipticPeriodGauge I hI τ i (fun j =>
-  weierstrassRelativeBasis (R := EllipticLevelBase E κ)
-    (ellipticLevelCoefficient I i 0) (ellipticLevelCoefficient I i 1)
-    (ellipticLevelBase_two_isUnit E) (ellipticLevelCoefficient_discriminant_isUnit I hI i) j))
 
 /-- The evaluation at the normalized anchor of the level base. -/
 @[implicit_reducible] def levelAnchorMap : EllipticLevelBase E κ →+* ℂ := by
@@ -50,13 +48,17 @@ local notation "s₀" =>
 
 set_option backward.isDefEq.respectTransparency false in
 theorem levelEllipticTopCohomology_anchor_hodge
+    (G : LevelEllipticPeriodGauge I hI τ i d)
     (r : Basis (Fin 2) ℂ ((AffineWeierstrassCell s₀).HD 1))
     (hr : IsAffineNormalizedBasis s₀ r) :
-    (G.topCohomologyFrame (ω := d)).data.fiber (H).zero =
+    (G.topCohomologyFrame (ω := dF)).data.fiber (H).zero =
       (ellipticComputedMHS (τ i)).dual := by
   have e : (Sp.map f₀).pt (Sp.pt (RingHom.id ℂ)) = L (H).zero := by
     change (Sp.map f₀).pt (Sp.pt (RingHom.id ℂ)) = Sp.pt f₀
     rw [Sp.map_pt, Sp.toRingHom_pt, RingHom.id_comp]
+  have hp : L (H).zero = Sp.pt ((RingHom.id ℂ).comp f₀) := by
+    change Sp.pt f₀ = Sp.pt ((RingHom.id ℂ).comp f₀)
+    rw [RingHom.id_comp]
   let u : Cell.Along (AffineWeierstrassCell s₀) X (Sp.map f₀) :=
     Cell.Along.singleCart (weierstrassCalibrationCart a b f₀ h2 hD)
   have hU : u.IsCart := Cell.Along.isCart_singleCart (weierstrassCalibrationCart a b f₀ h2 hD)
@@ -66,11 +68,13 @@ theorem levelEllipticTopCohomology_anchor_hodge
       movingEllipticComparisonGL_entries, one_smul]
     funext j
     fin_cases j <;> simp [Matrix.col_apply, scaledPeriodPair]
+  have hCoords : CalibratedDeRhamCoordinates u d r :=
+    weierstrassCalibrationCart_coordinates a b f₀ h2 hD hr
+  have hFit := @LevelEllipticPeriodGauge.fits κ _ E _ I hI τ i _ _ _ G (H).zero
   have hAnchor : FitsMHS (L (H).zero) (G.marking.b (H).zero) (ellipticComputedMHS (τ i)).dual :=
-    fitsMHS_of_fittedAffinePeriod (k := ℂ) (s := s₀) (σ := RingHom.id ℂ) (u := u)
-      hU e (G.marking.b (H).zero) d r hr
-      (weierstrassCalibrationCart_specialization a b f₀ h2 hD hr)
-      (G.comparison (H).zero)⁻¹ (G.fits (H).zero) (τ i) one_ne_zero hCol
-  exact G.topCohomologyFrame_hodge_eq (ω := d) (H).zero _ hAnchor
+    fitsMHS_of_fittedAffinePeriod_at (k := ℂ) (s := s₀) (σ := RingHom.id ℂ) (u := u)
+      hU (L (H).zero) hp e (G.marking.b (H).zero) d r hr hCoords
+      (G.comparison (H).zero)⁻¹ (@hFit) (τ i) one_ne_zero hCol
+  exact G.topCohomologyFrame_hodge_eq (ω := dF) (H).zero _ hAnchor
 
 end Bertrand325

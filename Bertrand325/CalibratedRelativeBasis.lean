@@ -5,6 +5,7 @@ public import Bertrand325.KaehlerAlgebraMap
 public import Bertrand325.AffineWeierstrassKaehlerClasses
 public import Bertrand325.WeierstrassAffineFrameBaseChange
 public import Bertrand325.AffineMapLocal
+public import Bertrand325.CalibratedFitsPeriod
 
 @[expose] public noncomputable section
 
@@ -150,6 +151,13 @@ theorem weierstrassCalibrationCart_specialization
   rw [weierstrassCalibrationCart_along,
     Cell.Along.pullN_comp' _ _ f (calibrationCart_base_eq f), weierstrassRelativeBasis_pull]
   exact weierstrassCalibrationIsoAlong_frame (f a) (f b) h₂ hΔ hd j
+
+/-- The calibrated relative forms give the two coordinates in the chosen fiber basis. -/
+theorem weierstrassCalibrationCart_coordinates
+    {d : Basis (Fin 2) K ((C).HD 1)} (hd : IsAffineNormalizedBasis s d) :
+    CalibratedDeRhamCoordinates (Cell.Along.singleCart (weierstrassCalibrationCart a b f h2 hD))
+      (weierstrassRelativeBasis a b h2 hD) d :=
+  fun j => weierstrassCalibrationCart_specialization a b f h2 hD hd j
 
 end Relative
 end Bertrand325

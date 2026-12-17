@@ -26,7 +26,7 @@ theorem fitsMHS_of_fittedAffinePeriod
     (d : Fin 2 → X.HN 1)
     (a : Basis (Fin 2) k ((AffineWeierstrassCell s).HD 1))
     (ha : IsAffineNormalizedBasis s a)
-    (hRel : ∀ j, (AffineWeierstrassCell s).fromN 1 (u.pullN 1 (d j)) = a j)
+    (hRel : CalibratedDeRhamCoordinates u d a)
     (P : GL (Fin 2) ℂ) (hP : FitsPeriod (Sp.pt (σ.comp t)) b d P)
     (τ : UpperHalfPlane) {c : ℂ} (hc : c ≠ 0)
     (hcol : P.val *ᵥ (Pi.single 0 1) = c • (![1, (τ : ℂ)] : Fin 2 → ℂ)) :
@@ -37,8 +37,10 @@ theorem fitsMHS_of_fittedAffinePeriod
     change _ = (b.map (hu.pullBEquiv ℚ 1 e)) j
     rw [Basis.map_apply]
     rfl
+  have hCoords : CalibratedDeRhamCoordinates u d r.d := hRel
   have hFit : FitsPeriod (Sp.pt (σ.comp t)) b d (r.period⁻¹) :=
-    fitsPeriod_of_calibratedCoeffs hu e b d r hb hRel
+    fitsPeriod_of_calibratedCoeffs (s := s) (σ := σ) (t := t) (X := X) (u := u)
+      hu e b d r hb hCoords
   have hEq : r.period⁻¹ = P := fittedGauge_unique b d _ _ hFit hP
   have hcol' : (r.period⁻¹).val *ᵥ (Pi.single 0 1) =
       c • (![1, (τ : ℂ)] : Fin 2 → ℂ) := by
@@ -46,5 +48,22 @@ theorem fitsMHS_of_fittedAffinePeriod
     exact hcol
   have hr : IsAffineNormalizedBasis s r.d := ha
   exact @fitsMHS_of_scaled_affineWeierstrassFrame k _ s σ _ A _ X t u hu e b r hb hr τ c hc hcol'
+
+
+/-- Apply the fitted affine Hodge theorem at a specified complex point. -/
+theorem fitsMHS_of_fittedAffinePeriod_at
+    {u : Cell.Along (AffineWeierstrassCell s) X (Sp.map t)} (hu : u.IsCart)
+    (p : (Sp A).pt ℂ) (hp : p = Sp.pt (σ.comp t))
+    (e : (Sp.map t).pt (Sp.pt σ) = p)
+    (b : Basis (Fin 2) ℚ (X.HB p ℚ 1)) (d : Fin 2 → X.HN 1)
+    (a : Basis (Fin 2) k ((AffineWeierstrassCell s).HD 1))
+    (ha : IsAffineNormalizedBasis s a)
+    (hRel : CalibratedDeRhamCoordinates u d a)
+    (P : GL (Fin 2) ℂ) (hP : FitsPeriod p b d P)
+    (τ : UpperHalfPlane) {c : ℂ} (hc : c ≠ 0)
+    (hcol : P.val *ᵥ (Pi.single 0 1) = c • (![1, (τ : ℂ)] : Fin 2 → ℂ)) :
+    FitsMHS p b (ellipticComputedMHS τ).dual := by
+  subst p
+  exact fitsMHS_of_fittedAffinePeriod hu e b d a ha hRel P hP τ hc hcol
 
 end Bertrand325

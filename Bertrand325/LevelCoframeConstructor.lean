@@ -25,17 +25,26 @@ local notation "a" i => ellipticLevelCoefficient I i 0
 local notation "b" i => ellipticLevelCoefficient I i 1
 local notation "h2" => ellipticLevelBase_two_isUnit E
 local notation "hD" i => ellipticLevelCoefficient_discriminant_isUnit I hI i
-local notation "d" i => weierstrassRelativeBasis (a i) (b i) h2 (hD i)
+local notation "d" i =>
+  @weierstrassRelativeBasis (Hall.A H) (Hall.ring H)
+    (@MarkedSystems.instIsDomainA H) (ellipticLevelHall_charZero I hI τ)
+    (Hall.rat H) (a i) (b i) h2 (hD i)
+
+local notation "dF" i =>
+  (@levelEllipticDeRhamBasis (Fin n) _ E _ I hI τ (a i) (b i) h2 (hD i))
+
+private theorem levelEllipticPeriodGauge_for_basis (i : Fin n) :
+    Nonempty (LevelEllipticPeriodGauge I hI τ i (d i)) :=
+  levelEllipticPeriodGauge_exists I hI τ i (d i) (everyLevelEllipticCalibration I hI τ i)
 
 /-- The actual top cohomologies of the affine level cubics have a common
 holomorphic chart with the specified ordered lattice at the anchor. -/
 theorem levelEllipticCoframeChart_exists :
     Nonempty (LevelEllipticCoframeChart I hI τ) := by
   let U := (levelLatticeLift_exists I hI τ).some
-  let G (i : Fin n) :=
-    (levelEllipticPeriodGauge_exists I hI τ i (d i) (everyLevelEllipticCalibration I hI τ i)).some
+  let G (i : Fin n) := (levelEllipticPeriodGauge_for_basis I hI τ i).some
   let T (i : Fin n) : TopCohomologyFrame H (Fin 2) :=
-    LevelEllipticPeriodGauge.topCohomologyFrame (ω := d i) (G := G i)
+    LevelEllipticPeriodGauge.topCohomologyFrame (ω := dF i) (G := G i)
   have hPeriod (x : U.domain) (i : Fin n) :
       (T i).data.comparison (U.mark x) =
         glDual (movingEllipticComparisonExtension (U.parameters x.1 i)) := by

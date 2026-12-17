@@ -83,11 +83,90 @@ lemma lerayWeight_id (h : A.BoundedBelow) (h' : A.IsLE (w-i)) (x) :
 end Geom
 
 lemma Sites.Map.through_weightTest {J : Type*} [Category* J]
-    {S : Sites J} {T : Sites J} (f : S.Map T) (A : Coeffs S) (B : J) (i w : ℤ) (x) :
+    {S : Sites J} {T : Sites J} (f : S.Map T) (A : Coeffs S) (B : J) (i w : ℤ)
+    (x : (A.Rsections.obj (op B)).H i) :
     x ∈ FilTest.through (((f.weightTest A).via.app (op B)).H i)
-        ((((f.weightTest A).inc w).app (op B)).H i) ↔
+      ((((f.weightTest A).inc w).app (op B)).H i) ↔
+      ((f.weightTest A).via.app (op B)).H i x ∈
+        Set.range ((((f.weights A).obj (op B)).inc (w-i)).H i) := by
+  let W := (f.weights A).obj (op B)
+  let y := ((f.weightTest A).via.app (op B)).H i x
+  have hRange : x ∈ FilTest.through (((f.weightTest A).via.app (op B)).H i)
+      ((((f.weightTest A).inc w).app (op B)).H i) ↔
+      y ∈ Set.range ((W.dec.inc w).H i) := Iff.rfl
+  exact hRange.trans (W.range_dec i w y)
+
+lemma Sites.Map.through_weightTest_of_eq {J : Type*} [Category* J]
+    {S : Sites J} {T : Sites J} (f : S.Map T) (A : Coeffs S) (B : J) (i w : ℤ)
+    (test : FilTest A.Rsections) (equal : test = f.weightTest A)
+    (x : (A.Rsections.obj (op B)).H i) :
+    x ∈ FilTest.through ((test.via.app (op B)).H i) (((test.inc w).app (op B)).H i) ↔
+      ((f.weightTest A).via.app (op B)).H i x ∈
+        Set.range ((((f.weights A).obj (op B)).inc (w-i)).H i) := by
+  subst test
+  exact f.through_weightTest A B i w x
+
+private lemma Sites.Map.through_weightTest_eq_zero {J : Type*} [Category* J]
+    {S : Sites J} {T : Sites J} (f : S.Map T) (A : Coeffs S) (B : J) (i w : ℤ)
+    (h : ∀ a, (A.obj a).IsGE 0) (hw : w < i) (x : (A.Rsections.obj (op B)).H i)
+    (hx : ((f.weightTest A).via.app (op B)).H i x ∈
+      Set.range ((((f.weights A).obj (op B)).inc (w-i)).H i)) : x = 0 := by
+  let W := (f.weights A).obj (op B)
+  haveI : Subsingleton ((W.W (w-i)).E i) := (f.weights_positive A h (op B)).bot _ (by omega) i
+  obtain ⟨y,hy⟩ := hx
+  have he : ((f.weightTest A).via.app (op B)).H i x = 0 := by
+    rw [← hy, Subsingleton.elim y 0, map_zero]
+  exact (map_eq_zero_iff _ (f.weightTest_qiso A (fun a => ⟨0, h a⟩) (op B) i).injective).mp he
+
+universe u v
+
+private structure LerayWeightData (C : Cx) where
+  filtered : WObj
+  via : C ⟶ filtered.tot
+
+private def LerayWeightData.mem {C : Cx} (D : LerayWeightData C) (i w : ℤ) (x : C.H i) : Prop :=
+  D.via.H i x ∈ Set.range ((D.filtered.inc (w-i)).H i)
+
+private lemma LerayWeightData.ext' {C : Cx} {D E : LerayWeightData C}
+    (hW : D.filtered = E.filtered) (hV : HEq D.via E.via) : D = E := by
+  cases D with
+  | mk D φ =>
+    cases E with
+    | mk E ψ =>
+      dsimp only at hW hV
+      cases hW
+      cases hV
+      rfl
+
+private noncomputable def Geom.lerayWeightData {S T : Site.{u}} (f : Geom S T) (A : CxSh.{u,v} S) :
+    LerayWeightData A.Rsections :=
+  ⟨CxSh.Rfil (CxSh.WFil.trunc (f.Rpush A)), f.leray A⟩
+
+private lemma Geom.lerayWeightData_mem {S T : Site.{u}} (f : Geom S T) (A : CxSh.{u,v} S)
+    (i w : ℤ) (x : A.Rsections.H i) :
+    (f.lerayWeightData A).mem i w x ↔ f.LerayWeight A i w x :=
+  Iff.rfl
+
+private noncomputable def Sites.Map.lerayWeightData {J : Type*} [Category* J]
+    {S : Sites.{u} J} {T : Sites.{u} J} (f : S.Map T) (A : Coeffs.{u,v} S) (B : J) :
+    LerayWeightData (A.obj B).Rsections :=
+  ⟨(f.weights A).obj (op B), (f.leray A).app (op B)⟩
+
+private lemma Sites.Map.lerayWeightData_app {J : Type*} [Category* J]
+    {S : Sites.{u} J} {T : Sites.{u} J} (f : S.Map T) (A : Coeffs.{u,v} S) (B : J) :
+    f.lerayWeightData A B = (f.app B).lerayWeightData (A.obj B) := by
+  apply LerayWeightData.ext'
+  · exact Coeffs.Rfil_obj (Coeffs.WFil.trunc (f.Rpush A)) (op B)
+  · exact heq_of_eq (f.leray_app A (op B))
+
+private lemma Sites.Map.weightTest_lerayWeight {J : Type*} [Category* J]
+    {S : Sites.{u} J} {T : Sites.{u} J} (f : S.Map T) (A : Coeffs.{u,v} S) (B : J) (i w : ℤ)
+    (x : (A.Rsections.obj (op B)).H i) :
+    ((f.weightTest A).via.app (op B)).H i x ∈
+        Set.range ((((f.weights A).obj (op B)).inc (w-i)).H i) ↔
       (f.app B).LerayWeight (A.obj B) i w x :=
-  ((f.weights A).obj (op B)).range_dec i w (((f.weightTest A).via.app (op B)).H i x)
+  (Iff.of_eq (congrArg (fun D => D.mem i w x) (f.lerayWeightData_app A B))).trans
+    ((f.app B).lerayWeightData_mem (A.obj B) i w x)
 
 namespace Cell
 open Geo
@@ -100,46 +179,62 @@ include σ
 
 lemma sn_single_mem_W (B : SNC K)
     {x} {z} (h : Betti.ClassZig (singleB (Sp.pt s) k i B.U x) z) :
-    x ∈ (single B.U).W s k i w ↔
-      ((anSites s).map B.j).LerayWeight (((anSites s).constants k).obj B.U) i w z :=
+    type_of% ((sn_single_mem_W_test s σ i w B h).trans
+      (((anSites s).preMap (snOpen _)).through_weightTest_of_eq
+        (((anSites s).constants k).pre (SnPair.openF _)) B i w (basisWeight s k) rfl z)) :=
   (sn_single_mem_W_test s σ i w B h).trans
-    (((anSites s).preMap (snOpen _)).through_weightTest
-      (((anSites s).constants k).pre (SnPair.openF _)) B i w z)
+    (((anSites s).preMap (snOpen _)).through_weightTest_of_eq
+      (((anSites s).constants k).pre (SnPair.openF _)) B i w (basisWeight s k) rfl z)
 
 end Basis
 
-variable (k : Type) [Field k] [CharZero k] {i w : ℤ}
-
-lemma sn_W_bot (B : SNC K) (h : w < i) :
+private lemma sn_W_bot_of_embedding {k : Type} [Field k] (σ : k →+* ℂ) {i w : ℤ}
+    (B : SNC K) (h : w < i) :
     (single B.U).W s k i w = ⊥ := by
-  apply ((single B.U).W_bot_iff_rat k s i w).mpr
   apply bot_unique
   intro x hx
-  have hz := ZigComparison.zigs (single B.U) (Sp.pt s) ℚ i
-  have hw := (sn_single_mem_W s (algebraMap ℚ ℂ) i w B
+  have hz := ZigComparison.zigs (single B.U) (Sp.pt s) k i
+  have hw := (sn_single_mem_W s σ i w B
     ((zig_single_iff B.U x _).mp (hz.zig_betSh x))).mp hx
   rw [Submodule.mem_bot]
   apply hz.bijective_betSh.injective
   rw [map_zero]
   exact (map_eq_zero_iff _
-    (Cx.iso_qiso (cohSingleIso ((SFT.anFunctor (Sp.pt s)).op ⋙ Betti.sheafTheory ℚ) B.U) i).injective).mp
-      (hw.eq_zero (fun _ => Cx.single.isGE) h)
+    (Cx.iso_qiso (cohSingleIso ((SFT.anFunctor (Sp.pt s)).op ⋙ Betti.sheafTheory k) B.U) i).injective).mp
+      (((anSites s).preMap (snOpen _)).through_weightTest_eq_zero
+        (((anSites s).constants k).pre (SnPair.openF _)) B i w
+        (fun _ _ => Cx.single.isGE) h _ hw)
+
+private lemma projective_W_top_of_embedding {k : Type} [Field k] (σ : k →+* ℂ) {i w : ℤ}
+    (A : SchFT K) [Smooth A.π] [IsProjective A.π] (h : i ≤ w) :
+    (single A).W s k i w = ⊤ := by
+  apply top_unique
+  intro x _
+  apply (sn_single_mem_W s σ i w (SnPair.compact A)
+    ((zig_single_iff A x _).mp ((ZigComparison.zigs (single A) _ k i).zig_betSh x))).mpr
+  let y := (cohSingleIso ((SFT.anFunctor (Sp.pt s)).op ⋙ Betti.sheafTheory k) A).hom.H i
+    ((single A).betSh (SFT.anFunctor (Sp.pt s)) k i x)
+  have hL : ((anSites s).map (𝟙 A)).LerayWeight (((anSites s).constants k).obj A) i w y := by
+    rw [Sites.map_id]
+    exact Geom.lerayWeight_id ⟨0, fun _ => Cx.single.isGE⟩
+      (fun _ j hj => Cx.single.isLE j (by omega)) _
+  exact (((anSites s).preMap (snOpen _)).weightTest_lerayWeight
+    (((anSites s).constants k).pre (SnPair.openF _)) (SnPair.compact A) i w y).mpr hL
+
+variable (k : Type) [Field k] [CharZero k] {i w : ℤ}
+
+lemma sn_W_bot (B : SNC K) (h : w < i) :
+    (single B.U).W s k i w = ⊥ :=
+  ((single B.U).W_bot_iff_rat k s i w).mpr (sn_W_bot_of_embedding s (algebraMap ℚ ℂ) B h)
 
 lemma projective_W_bot (A : SchFT K) [Smooth A.π] [IsProjective A.π] (h : w < i) :
     (single A).W s k i w = ⊥ :=
   sn_W_bot s k (SnPair.compact A) h
 
 lemma projective_W_top (A : SchFT K) [Smooth A.π] [IsProjective A.π] (h : i ≤ w) :
-    (single A).W s k i w = ⊤ := by
-  rw [W_top_iff_rat]
-  apply top_unique
-  intro x _
-  apply (sn_single_mem_W s (algebraMap ℚ ℂ) i w (SnPair.compact A)
-    ((zig_single_iff A x _).mp ((ZigComparison.zigs (single A) _ ℚ i).zig_betSh x))).mpr
-  change ((anSites s).map (𝟙 A)).LerayWeight _ _ _ _
-  rw [Sites.map_id]
-  exact Geom.lerayWeight_id ⟨0, fun _ => Cx.single.isGE⟩
-    (fun _ j hj => Cx.single.isLE j (by omega)) _
+    (single A).W s k i w = ⊤ :=
+  ((single A).W_top_iff_rat k s i w).mpr
+    (projective_W_top_of_embedding s (algebraMap ℚ ℂ) A h)
 
 lemma qp_W_bot [Resolution] (A : SchFT K) [Smooth A.π] [IsQuasiProjective A.π]
     (h : w < i) : (single A).W s k i w = ⊥ :=
