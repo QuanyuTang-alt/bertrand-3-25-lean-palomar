@@ -14,11 +14,17 @@ jobs:
     env:
       LEAN_NUM_THREADS: "1"
     steps:
-      - name: Free disk space for the Lean build
+      - name: Prepare disk and swap space for Lean
         shell: bash
         run: |
           sudo rm -rf -- /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          lean_swap="$RUNNER_TEMP/lean.swap"
+          sudo fallocate -l 8G "$lean_swap"
+          sudo chmod 600 "$lean_swap"
+          sudo mkswap "$lean_swap"
+          sudo swapon "$lean_swap"
           df -h "$GITHUB_WORKSPACE"
+          free -h
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -32,7 +38,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build Bertrand325 Challenge Solution 2>&1 | tee lean-build.txt
+          (
+            while sleep 60; do
+              date -u
+              free -h
+              df -h "$GITHUB_WORKSPACE"
+            done
+          ) &
+          reporter=$!
+          trap 'kill "$reporter" 2>/dev/null || true' EXIT
+          lake build Bertrand325:elabArts Challenge:elabArts Solution:elabArts 2>&1 | tee lean-build.txt
           python3 - <<'PY'
           import pathlib
           text = pathlib.Path('lean-build.txt').read_text()
